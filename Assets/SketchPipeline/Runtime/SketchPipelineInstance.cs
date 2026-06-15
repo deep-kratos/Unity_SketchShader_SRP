@@ -204,15 +204,21 @@ namespace SketchPipeline
             TextureHandle depthRT = m_RenderGraph.CreateTexture(depthDesc);
             TextureHandle normalsRT = m_RenderGraph.CreateTexture(normalsDesc);
             TextureHandle compositeRT = m_RenderGraph.CreateTexture(compositeDesc);
+            RenderTargetIdentifier targetId = BuiltinRenderTextureType.CameraTarget;
+            if (camera.targetTexture != null)
+            {
+                targetId = camera.targetTexture;
+            }
+
             RenderTargetInfo backbufferInfo = new RenderTargetInfo
             {
                 width = width,
                 height = height,
                 volumeDepth = 1,
                 msaaSamples = 1,
-                format = UnityEngine.Experimental.Experimental.Rendering.GraphicsFormatUtility.GetGraphicsFormat(RenderTextureFormat.Default, true) // match format from active target or fall back safely
+                format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB
             };
-            TextureHandle backbuffer = m_RenderGraph.ImportBackbuffer(BuiltinRenderTextureType.CameraTarget, backbufferInfo);
+            TextureHandle backbuffer = m_RenderGraph.ImportBackbuffer(targetId, backbufferInfo);
 
             // ── PASS 1: GEOMETRY (Hatching) ──
             RecordGeometryPass(camera, cullingResults, colorRT, depthRT);
