@@ -51,8 +51,8 @@ namespace SketchPipeline
 
         [Header("Hatching — Stroke Generation")]
         [Tooltip("Base frequency of hatching strokes (lines per screen unit). Higher = denser lines.")]
-        [Range(20f, 200f)]
-        public float strokeFrequency = 80f;
+        [Range(5f, 150f)]
+        public float strokeFrequency = 35f;
 
         [Tooltip("Thickness of each stroke line (0 = hairline, 1 = solid fill).")]
         [Range(0.05f, 0.95f)]

@@ -25,7 +25,9 @@ float hatchLine(float2 uv, float angle, float frequency, float thickness, float2
     // Rotate UV by angle and project onto 1D axis
     float s, c;
     sincos(angle, s, c);
-    float projected = dot(uv + distortion, float2(s, c));
+    
+    // Scale distortion by 1/frequency so that line wiggle stays proportional to line spacing
+    float projected = dot(uv + distortion / max(frequency, 0.01), float2(s, c));
     
     // Generate sine wave
     float wave = sin(projected * frequency * 6.28318);
@@ -53,7 +55,9 @@ float hatchLineThin(float2 uv, float angle, float frequency, float thickness, fl
 {
     float s, c;
     sincos(angle, s, c);
-    float projected = dot(uv + distortion, float2(s, c));
+    
+    // Scale distortion by 1/frequency for consistency
+    float projected = dot(uv + distortion / max(frequency, 0.01), float2(s, c));
     
     // Use absolute sine for sharper, more defined strokes
     float wave = abs(sin(projected * frequency * 6.28318));
@@ -76,13 +80,6 @@ float hatchLineThin(float2 uv, float angle, float frequency, float thickness, fl
 // 2. Light direction → primary strokes orient perpendicular to light
 // 3. Distance LOD → reduces layers and frequency at distance
 // 4. Shadow depth → denser hatching in deeper shadows
-//
-// Density zones (full grayscale, pure black to pure white):
-//   [1.0 - 0.80] → Pure paper (white)
-//   [0.80 - 0.55] → Light hatching: thin, sparse, single-direction
-//   [0.55 - 0.35] → Medium hatching: primary + cross-hatch
-//   [0.35 - 0.15] → Dense hatching: multiple angles, thicker strokes
-//   [0.15 - 0.00] → Near-solid: very dense cross-hatch approaching black
 // ═══════════════════════════════════════════════════════════════
 
 float3 proceduralHatch(
@@ -107,7 +104,6 @@ float3 proceduralHatch(
     
     // ── Distance LOD: scale frequency and reduce layers ──
     float lodFreq = frequency * distanceLOD;
-    float lodDistortion = distortion.x * distanceLOD; // Less noise wobble at distance
     float2 lodDistVec = distortion * distanceLOD;
     
     // ── Effective max layers based on LOD ──
@@ -117,40 +113,42 @@ float3 proceduralHatch(
     // ═══════════════════════════════════════════
     // LAYER 1: Light single-hatch
     // Active when tonal < 0.80
-    // Thin, sparse strokes along primary direction
+    // Dynamic thickness: tapers to 0 near highlights
     // ═══════════════════════════════════════════
     float layer1Mask = 1.0 - smoothstep(0.75, 0.80, tonal);
-    float layer1 = hatchLine(screenUV, primaryAngle, lodFreq, thickness * 0.35, lodDistVec);
+    float t1 = saturate((0.80 - tonal) / 0.80) * thickness * 0.6;
+    float layer1 = hatchLine(screenUV, primaryAngle, lodFreq, t1, lodDistVec);
     layer1 *= layer1Mask;
     
     // ═══════════════════════════════════════════
     // LAYER 2: Cross-hatch
     // Active when tonal < 0.55
-    // Perpendicular strokes added for medium shadows
+    // Dynamic thickness: tapers to 0 near light-medium threshold
     // ═══════════════════════════════════════════
     float layer2Mask = 1.0 - smoothstep(0.50, 0.55, tonal);
     layer2Mask *= step(1.5, effectiveMaxLayers); // Only if LOD allows 2+ layers
-    float layer2 = hatchLine(screenUV, primaryAngle + crossAngle, lodFreq * 0.9, thickness * 0.4, lodDistVec * 1.1);
+    float t2 = saturate((0.55 - tonal) / 0.55) * thickness * 0.6;
+    float layer2 = hatchLine(screenUV, primaryAngle + crossAngle, lodFreq * 0.9, t2, lodDistVec * 1.1);
     layer2 *= layer2Mask;
     
     // ═══════════════════════════════════════════
     // LAYER 3: Dense multi-angle hatch
     // Active when tonal < 0.35
-    // Additional diagonal strokes for deep shadows
     // ═══════════════════════════════════════════
     float layer3Mask = 1.0 - smoothstep(0.30, 0.35, tonal);
     layer3Mask *= step(2.5, effectiveMaxLayers); // Only if LOD allows 3+ layers
-    float layer3 = hatchLineThin(screenUV, primaryAngle + crossAngle * 0.5, lodFreq * 1.3, thickness * 0.3, lodDistVec * 0.8);
+    float t3 = saturate((0.35 - tonal) / 0.35) * thickness * 0.5;
+    float layer3 = hatchLineThin(screenUV, primaryAngle + crossAngle * 0.5, lodFreq * 1.3, t3, lodDistVec * 0.8);
     layer3 *= layer3Mask;
     
     // ═══════════════════════════════════════════
     // LAYER 4: Ultra-dense fill
     // Active when tonal < 0.15
-    // Very tight, thick strokes approaching solid black
     // ═══════════════════════════════════════════
     float layer4Mask = 1.0 - smoothstep(0.10, 0.15, tonal);
     layer4Mask *= step(3.5, effectiveMaxLayers); // Only if LOD allows 4 layers
-    float layer4 = hatchLine(screenUV, primaryAngle + crossAngle * 0.25, lodFreq * 1.8, thickness * 0.55, lodDistVec * 0.6);
+    float t4 = saturate((0.15 - tonal) / 0.15) * thickness * 0.8;
+    float layer4 = hatchLine(screenUV, primaryAngle + crossAngle * 0.25, lodFreq * 1.8, t4, lodDistVec * 0.6);
     layer4 *= layer4Mask;
     
     // ═══════════════════════════════════════════
@@ -188,12 +186,14 @@ float3 proceduralHatchSimple(
     
     // Layer 1: Single hatch
     float layer1Mask = 1.0 - smoothstep(0.65, 0.70, tonal);
-    float layer1 = hatchLine(screenUV, primaryAngle, frequency, thickness * 0.4, distortion);
+    float t1 = saturate((0.70 - tonal) / 0.70) * thickness * 0.6;
+    float layer1 = hatchLine(screenUV, primaryAngle, frequency, t1, distortion);
     layer1 *= layer1Mask;
     
     // Layer 2: Cross hatch
     float layer2Mask = 1.0 - smoothstep(0.35, 0.40, tonal);
-    float layer2 = hatchLine(screenUV, primaryAngle + crossAngle, frequency * 0.85, thickness * 0.45, distortion);
+    float t2 = saturate((0.40 - tonal) / 0.40) * thickness * 0.7;
+    float layer2 = hatchLine(screenUV, primaryAngle + crossAngle, frequency * 0.85, t2, distortion);
     layer2 *= layer2Mask;
     
     // Ambient fill

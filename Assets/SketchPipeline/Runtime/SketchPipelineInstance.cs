@@ -136,7 +136,7 @@ namespace SketchPipeline
 
             // ── SETUP ──
             context.SetupCameraProperties(camera);
-            UploadGlobalShaderData(camera);
+            UploadGlobalShaderData(camera, ref cullingResults);
 
             // ── COMMAND BUFFER ──
             CommandBuffer cmd = CommandBufferPool.Get("SketchPipeline");
@@ -448,33 +448,24 @@ namespace SketchPipeline
         // GLOBAL SHADER DATA
         // ═══════════════════════════════════════════════════
 
-        private void UploadGlobalShaderData(Camera camera)
+        private void UploadGlobalShaderData(Camera camera, ref CullingResults cullingResults)
         {
             var settings = m_Asset.Settings;
 
             // Find the main directional light
-            Light mainLight = RenderSettings.sun;
-            if (mainLight == null)
+            Vector4 lightDir = Vector4.zero;
+            for (int i = 0; i < cullingResults.visibleLights.Length; i++)
             {
-                // Fallback: Find the first active directional light in the scene
-                Light[] lights = Object.FindObjectsOfType<Light>();
-                for (int i = 0; i < lights.Length; i++)
+                VisibleLight wl = cullingResults.visibleLights[i];
+                if (wl.lightType == LightType.Directional)
                 {
-                    if (lights[i].type == LightType.Directional && lights[i].enabled)
-                    {
-                        mainLight = lights[i];
-                        break;
-                    }
+                    Vector3 dir = wl.localToWorldMatrix.GetColumn(2);
+                    lightDir = new Vector4(-dir.x, -dir.y, -dir.z, 0f);
+                    break;
                 }
             }
 
-            Vector4 lightDir = Vector4.zero;
-            if (mainLight != null)
-            {
-                lightDir = -mainLight.transform.forward;
-                lightDir.w = 0f;
-            }
-            else
+            if (lightDir == Vector4.zero)
             {
                 // Fallback: top-down light
                 lightDir = new Vector4(0f, 1f, 0f, 0f);

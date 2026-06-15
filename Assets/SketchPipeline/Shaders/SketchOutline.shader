@@ -163,6 +163,13 @@ Shader "SketchPipeline/Outline"
             {
                 float2 uv = input.uv;
                 
+                // ── Skip Outline for Skybox/Background ──
+                float centerDepth = SampleDepth(uv);
+                if (centerDepth >= _ProjectionParams.z - 2.0)
+                {
+                    return SAMPLE_TEXTURE2D(_ColorTex, sampler_ColorTex, uv);
+                }
+                
                 // ── Compute outline thickness ──
                 float2 texelSize = _DepthTex_TexelSize.xy;
                 
@@ -171,7 +178,6 @@ Shader "SketchPipeline/Outline"
                 
                 // World-space mode: scale thickness by depth
                 // Closer objects get thicker outlines, farther get thinner
-                float centerDepth = SampleDepth(uv);
                 float worldScaleFactor = 1.0 / max(centerDepth * 0.1, 0.01);
                 float2 worldTexel = texelSize * _OutlineThickness * worldScaleFactor * 10.0;
                 
