@@ -118,6 +118,13 @@ namespace SketchPipeline
             // Notify the engine about camera rendering lifecycle
             BeginCameraRendering(context, camera);
 
+#if UNITY_EDITOR
+            if (camera.cameraType == CameraType.SceneView)
+            {
+                ScriptableRenderContext.EmitWorldGeometryForSceneView(camera);
+            }
+#endif
+
             // ── CULLING ──
             if (!camera.TryGetCullingParameters(out ScriptableCullingParameters cullingParams))
             {
@@ -145,8 +152,22 @@ namespace SketchPipeline
 
             m_RenderGraph.BeginRecording(renderGraphParams);
 
+            // Resolve actual target texture dimensions to avoid RenderGraph size validation mismatches
+            int width = camera.pixelWidth;
+            int height = camera.pixelHeight;
+            if (camera.targetTexture != null)
+            {
+                width = camera.targetTexture.width;
+                height = camera.targetTexture.height;
+            }
+            else if (camera.activeTexture != null)
+            {
+                width = camera.activeTexture.width;
+                height = camera.activeTexture.height;
+            }
+
             // Create shared render targets
-            var cameraTargetDesc = new TextureDesc(camera.pixelWidth, camera.pixelHeight)
+            var cameraTargetDesc = new TextureDesc(width, height)
             {
                 colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
                 depthBufferBits = DepthBits.None,
@@ -155,14 +176,14 @@ namespace SketchPipeline
                 name = "SketchColorRT"
             };
 
-            var depthDesc = new TextureDesc(camera.pixelWidth, camera.pixelHeight)
+            var depthDesc = new TextureDesc(width, height)
             {
                 depthBufferBits = DepthBits.Depth32,
                 clearBuffer = true,
                 name = "SketchDepthRT"
             };
 
-            var normalsDesc = new TextureDesc(camera.pixelWidth, camera.pixelHeight)
+            var normalsDesc = new TextureDesc(width, height)
             {
                 colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat,
                 depthBufferBits = DepthBits.None,
@@ -171,7 +192,7 @@ namespace SketchPipeline
                 name = "SketchNormalsRT"
             };
 
-            var compositeDesc = new TextureDesc(camera.pixelWidth, camera.pixelHeight)
+            var compositeDesc = new TextureDesc(width, height)
             {
                 colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
                 depthBufferBits = DepthBits.None,
@@ -185,11 +206,11 @@ namespace SketchPipeline
             TextureHandle compositeRT = m_RenderGraph.CreateTexture(compositeDesc);
             RenderTargetInfo backbufferInfo = new RenderTargetInfo
             {
-                width = camera.pixelWidth,
-                height = camera.pixelHeight,
+                width = width,
+                height = height,
                 volumeDepth = 1,
                 msaaSamples = 1,
-                format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB
+                format = UnityEngine.Experimental.Experimental.Rendering.GraphicsFormatUtility.GetGraphicsFormat(RenderTextureFormat.Default, true) // match format from active target or fall back safely
             };
             TextureHandle backbuffer = m_RenderGraph.ImportBackbuffer(BuiltinRenderTextureType.CameraTarget, backbufferInfo);
 
@@ -221,7 +242,23 @@ namespace SketchPipeline
 
             context.ExecuteCommandBuffer(cmd);
             CommandBufferPool.Release(cmd);
+
+#if UNITY_EDITOR
+            if (camera.cameraType == CameraType.SceneView)
+            {
+                context.DrawUIOverlay(camera);
+            }
+#endif
+
             context.Submit();
+
+#if UNITY_EDITOR
+            if (UnityEditor.Handles.ShouldRenderGizmos())
+            {
+                context.DrawGizmos(camera, GizmoSubset.PreImageEffects);
+                context.DrawGizmos(camera, GizmoSubset.PostImageEffects);
+            }
+#endif
 
             EndCameraRendering(context, camera);
         }
