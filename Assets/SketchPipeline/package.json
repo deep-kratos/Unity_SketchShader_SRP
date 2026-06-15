@@ -1,0 +1,21 @@
+{
+  "name": "com.kratos.sketchpipeline",
+  "version": "1.0.0",
+  "displayName": "Sketch SRP Pipeline",
+  "description": "A custom Scriptable Render Pipeline (SRP) for Unity providing real-time manga-style procedural hatching and screen-space/world-space Sobel outlines. Built using Unity Render Graph, optimized for integrated GPUs (Intel UHD 630).",
+  "unity": "6000.0",
+  "author": {
+    "name": "Deepanshu Sharma",
+    "email": "deepanshusharma0136@gmail.com"
+  },
+  "dependencies": {},
+  "keywords": [
+    "srp",
+    "render-pipeline",
+    "sketch",
+    "hatching",
+    "outline",
+    "cel-shading",
+    "non-photorealistic-rendering"
+  ]
+}

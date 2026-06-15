@@ -21,8 +21,8 @@ MonoBehaviour:
     strokeThickness: 0.4
     noiseStrength: 0.12
     noiseScale: 25
-    crossHatchAngle: 90
-    maxHatchLayers: 3
+    crossHatchAngle: 84.3
+    maxHatchLayers: 4
     enableDistanceLOD: 1
     lodNearDistance: 2
     lodFarDistance: 50
