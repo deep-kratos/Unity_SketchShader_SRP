@@ -2,6 +2,9 @@
 
 A lightweight, premium **custom Scriptable Render Pipeline (SRP)** for Unity 6 (and above) designed to render real-time manga-style cross-hatching and edge outlines. The pipeline is optimized to run efficiently on integrated GPUs, specifically targeting hardware tiers like the Intel UHD 630. It leverages **Unity's Render Graph API** for stateless, multi-pass rendering, minimal allocations, and optimal GPU execution.
 
+> [!WARNING]
+> **This project is NOT production-ready.** It contains bugs, incomplete SRP features, and experimental APIs that may break your existing game project. Please only use or evaluate this system in a **new, clean project**.
+
 ---
 
 ## 🎨 Demo Showcases
@@ -29,11 +32,14 @@ graph TD
     D -->|Writes Composited Image| E[Pass 4: Final Blit Pass]
     E -->|Copies to Backbuffer| F[Screen / Game View]
     
-    style B fill:#f9f,stroke:#333,stroke-width:2px
-    style C fill:#bbf,stroke:#333,stroke-width:2px
-    style D fill:#fbf,stroke:#333,stroke-width:2px
-    style E fill:#bfb,stroke:#333,stroke-width:2px
+    style A fill:#374151,stroke:#e5e7eb,stroke-width:1px,color:#fff
+    style B fill:#be185d,stroke:#fbcfe8,stroke-width:1px,color:#fff
+    style C fill:#1d4ed8,stroke:#bfdbfe,stroke-width:1px,color:#fff
+    style D fill:#6b21a8,stroke:#f3e8ff,stroke-width:1px,color:#fff
+    style E fill:#047857,stroke:#a7f3d0,stroke-width:1px,color:#fff
+    style F fill:#111827,stroke:#e5e7eb,stroke-width:1px,color:#fff
 ```
+
 
 ### Detailed Render Pass Walkthrough
 
