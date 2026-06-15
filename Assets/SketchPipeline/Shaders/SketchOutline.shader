@@ -78,12 +78,11 @@ Shader "SketchPipeline/Outline"
                 float d_up     = SampleDepth(uv + float2(0,  texelSize.y));
                 float d_down   = SampleDepth(uv + float2(0, -texelSize.y));
                 
-                float edge = abs(d_right - d_left) + abs(d_up - d_down);
+                // Relative Laplacian (second derivative) — zero on flat planes, high at discontinuities
+                float edge = (abs(d_left + d_right - 2.0 * d_center) + 
+                              abs(d_up + d_down - 2.0 * d_center)) / max(d_center, 0.001);
                 
-                // Optionally scale threshold by depth (prevents edge loss at distance)
-                float threshold = _DepthThreshold * (1.0 + d_center * _DepthDistanceScale * 0.1);
-                
-                return smoothstep(threshold * 0.5, threshold, edge);
+                return smoothstep(_DepthThreshold * 0.5, _DepthThreshold, edge);
             }
             
             float ComputeNormalEdge4Tap(float2 uv, float2 texelSize)
@@ -110,6 +109,7 @@ Shader "SketchPipeline/Outline"
             #ifdef _OUTLINE_FULL_SOBEL
             float ComputeDepthEdgeSobel(float2 uv, float2 texelSize)
             {
+                float d_center = SampleDepth(uv);
                 // 3x3 neighborhood sampling
                 float d_tl = SampleDepth(uv + float2(-texelSize.x,  texelSize.y));
                 float d_t  = SampleDepth(uv + float2(0,             texelSize.y));
@@ -120,18 +120,11 @@ Shader "SketchPipeline/Outline"
                 float d_b  = SampleDepth(uv + float2(0,            -texelSize.y));
                 float d_br = SampleDepth(uv + float2( texelSize.x, -texelSize.y));
                 
-                // Sobel horizontal kernel: [-1 0 1; -2 0 2; -1 0 1]
-                float gx = -d_tl - 2.0 * d_l - d_bl + d_tr + 2.0 * d_r + d_br;
+                // 3x3 Laplacian (second-derivative)
+                float edge = abs(d_tl + 2.0 * d_t + d_tr + 2.0 * d_l - 12.0 * d_center + 2.0 * d_r + d_bl + 2.0 * d_b + d_br);
+                edge = edge / max(d_center, 0.001);
                 
-                // Sobel vertical kernel: [1 2 1; 0 0 0; -1 -2 -1]
-                float gy = d_tl + 2.0 * d_t + d_tr - d_bl - 2.0 * d_b - d_br;
-                
-                float edge = sqrt(gx * gx + gy * gy);
-                
-                float d_center = SampleDepth(uv);
-                float threshold = _DepthThreshold * (1.0 + d_center * _DepthDistanceScale * 0.1);
-                
-                return smoothstep(threshold * 0.5, threshold, edge);
+                return smoothstep(_DepthThreshold * 0.5, _DepthThreshold, edge);
             }
             
             float ComputeNormalEdgeSobel(float2 uv, float2 texelSize)
