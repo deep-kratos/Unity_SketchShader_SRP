@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23a07519c4eb6c34691f0586b5a58b86, type: 3}
+  m_Name: SketchPipelineAsset
+  m_EditorClassIdentifier: Assembly-CSharp::SketchPipeline.SketchPipelineAsset
+  m_Settings:
+    qualityLevel: 1
+    paperColor: {r: 1, g: 1, b: 1, a: 1}
+    inkColor: {r: 0, g: 0, b: 0, a: 1}
+    enableOutlines: 1
+    strokeFrequency: 80
+    strokeThickness: 0.4
+    noiseStrength: 0.12
+    noiseScale: 25
+    crossHatchAngle: 90
+    maxHatchLayers: 3
+    enableDistanceLOD: 1
+    lodNearDistance: 2
+    lodFarDistance: 50
+    lodFarDetailFactor: 0.3
+    outlineMode: 0
+    outlineColor: {r: 0, g: 0, b: 0, a: 1}
+    outlineThickness: 1.5
+    depthThreshold: 0.08
+    normalThreshold: 0.4
+    depthDistanceScaling: 1
+    enableLineAA: 1
+    aaSmoothWidth: 1.2
+  m_HatchingShader: {fileID: 4800000, guid: fc62e46efd725d54aa41ff220034fce1, type: 3}
+  m_NormalsShader: {fileID: 4800000, guid: c818141b3f1213a438deb04b413849ce, type: 3}
+  m_OutlineShader: {fileID: 4800000, guid: c5412194eb3cd974dbc1a2c5426713c5, type: 3}
+  m_FinalBlitShader: {fileID: 4800000, guid: 5a70444002316b844b615397b659c545, type: 3}
