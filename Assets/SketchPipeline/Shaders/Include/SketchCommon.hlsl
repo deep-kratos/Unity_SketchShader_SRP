@@ -118,7 +118,7 @@ float4 TransformWorldToHClip(float3 posWS)
 
 float3 TransformObjectToWorldNormal(float3 normalOS)
 {
-    return normalize(mul(normalOS, (float3x3)unity_WorldToObject));
+    return normalize(mul((float3x3)unity_ObjectToWorld, normalOS));
 }
 
 float4 ComputeScreenPos(float4 posCS)

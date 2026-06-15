@@ -454,6 +454,20 @@ namespace SketchPipeline
 
             // Find the main directional light
             Light mainLight = RenderSettings.sun;
+            if (mainLight == null)
+            {
+                // Fallback: Find the first active directional light in the scene
+                Light[] lights = Object.FindObjectsOfType<Light>();
+                for (int i = 0; i < lights.Length; i++)
+                {
+                    if (lights[i].type == LightType.Directional && lights[i].enabled)
+                    {
+                        mainLight = lights[i];
+                        break;
+                    }
+                }
+            }
+
             Vector4 lightDir = Vector4.zero;
             if (mainLight != null)
             {
